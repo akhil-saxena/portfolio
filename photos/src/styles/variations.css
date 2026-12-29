@@ -1140,3 +1140,6 @@ img.img-failed { filter: blur(14px) saturate(0.9); transform: scale(1.06); }
 .rl-cap:hover .rl-step:disabled { opacity: 0.12; }
 .rl-cap { padding-block: var(--space-3); }
 @media (hover: none) { .rl-step { opacity: 0.4; } .rl-step:disabled { opacity: 0.1; } }
+/* The design system's AppBar blurs what is behind it. In the built CSS that rule loads after ours,
+   so it needs !important here: the bar is clear over the cover and solid once scrolled, never frosted. */
+.pub-bar .ds-atom-appbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

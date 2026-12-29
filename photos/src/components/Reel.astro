@@ -1,0 +1,248 @@
+---
+import { srcsetFor } from '@site/lib/photo-srcset';
+import { pad, type Photo, slugOf } from '../highlights';
+
+interface Group {
+  title: string;
+  href: string;
+  lede?: string;
+  photos: readonly Photo[];
+}
+interface Props {
+  groups: readonly Group[];
+  start: string;
+  base: string;
+  dividers?: boolean;
+}
+const { groups, start, base, dividers = false } = Astro.props;
+
+const flat = groups.flatMap((group) => group.photos);
+const startIndex = Math.max(0, flat.findIndex((photo) => slugOf(photo) === start));
+const first = flat[startIndex];
+const firstGroup = groups.find((group) => group.photos.includes(first)) ?? groups[0];
+---
+
+<div class="rl" id="rl" data-start={start} data-base={base} tabindex="0" aria-label="Photographs, scroll sideways">
+  {
+    groups.map((group, g) => (
+      <>
+        {dividers && (
+          <div class="rl-item rl-div" data-g={String(g)} data-gtitle={group.title} data-ghref={group.href}>
+            <span class="mm-ch-num">{pad(g + 1)} / {pad(groups.length)}</span>
+            <span class="mm-ch-title rl-div-title">{group.title}</span>
+            {group.lede && <span class="mm-lede">{group.lede}</span>}
+          </div>
+        )}
+        {group.photos.map((photo, i) => (
+          <figure
+            class="rl-item rl-photo"
+            data-slug={slugOf(photo)}
+            data-start={slugOf(photo) === start ? '' : undefined}
+            data-place={photo.place ?? ''}
+            data-full={photo.urls.original}
+            data-g={String(g)}
+            data-gi={String(i)}
+            data-gn={String(group.photos.length)}
+            data-gtitle={group.title}
+            data-ghref={group.href}
+            style={`--r: ${(photo.dimensions.width / photo.dimensions.height).toFixed(4)}`}
+          >
+            <img
+              src={photo.urls.large}
+              srcset={srcsetFor(photo)}
+              sizes="(min-width: 1024px) 75vw, 92vw"
+              alt={photo.alt}
+              width={photo.dimensions.width}
+              height={photo.dimensions.height}
+              loading={Math.abs(flat.indexOf(photo) - startIndex) <= 1 ? 'eager' : 'lazy'}
+              decoding="async"
+              draggable="false"
+              style={`background-image: url('${photo.urls.thumb}'); view-transition-name: p-${slugOf(photo)}`}
+            />
+          </figure>
+        ))}
+      </>
+    ))
+  }
+</div>
+<div class="rl-cap" id="rl-cap">
+  <a class="mm-back pd-back" id="rl-back" href={firstGroup.href}>← {firstGroup.title}</a>
+  <span class="rl-ticks" id="rl-ticks" role="img" aria-label=""></span>
+  <p class="rl-right">
+    <span class="rl-meta">
+      <span class="rl-place" id="rl-place">{first.place ?? ''}</span>
+    </span>
+  </p>
+</div>
+<button class="rl-hint rl-hint-prev" id="rl-prev" type="button" aria-label="Previous photograph"><svg viewBox="0 0 12 20" width="9" height="15" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+<button class="rl-hint rl-hint-next" id="rl-next" type="button" aria-label="Next photograph"><svg viewBox="0 0 12 20" width="9" height="15" aria-hidden="true"><path d="M2 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+<div class="rl-zoom" id="rl-zoom" hidden><img id="rl-zoom-img" alt="" draggable="false" /></div>
+<script is:inline>
+  (function () {
+    var rl = document.getElementById('rl');
+    if (!rl) return;
+    var items = Array.prototype.slice.call(rl.querySelectorAll('.rl-item'));
+    var place = document.getElementById('rl-place');
+    var cap = document.getElementById('rl-cap');
+    var back = document.getElementById('rl-back'), ticks = document.getElementById('rl-ticks');
+    var zoom = document.getElementById('rl-zoom'), zoomImg = document.getElementById('rl-zoom-img');
+    var current = -1, group = null, ticking = false, acc = 0, locked = false, idle = null;
+    var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var centre = function (el) { return el.offsetLeft + el.offsetWidth / 2; };
+
+    function go(i, smooth) {
+      var el = items[Math.max(0, Math.min(items.length - 1, i))];
+      rl.scrollTo({ left: centre(el) - rl.clientWidth / 2, behavior: smooth && !calm ? 'smooth' : 'instant' });
+    }
+    function drawTicks(n, lit) {
+      if (ticks.childElementCount !== n) {
+        ticks.textContent = '';
+        for (var k = 0; k < n; k++) ticks.appendChild(document.createElement('i'));
+      }
+      Array.prototype.forEach.call(ticks.children, function (t, k) { t.className = k === lit ? 'on' : ''; });
+      ticks.setAttribute('aria-label', lit >= 0 ? 'Photograph ' + (lit + 1) + ' of ' + n : '');
+    }
+    function paint() {
+      ticking = false;
+      var mid = rl.scrollLeft + rl.clientWidth / 2, best = 0, bestD = Infinity;
+      items.forEach(function (el, i) {
+        var d = Math.abs(centre(el) - mid);
+        if (d < bestD) { bestD = d; best = i; }
+        var t = Math.min(1, d / (rl.clientWidth * 0.55));
+        el.style.opacity = String(1 - t * 0.86);
+        el.style.transform = 'scale(' + (1 - t * 0.06) + ')';
+      });
+      if (best === current) return;
+      if (current >= 0) items[current].classList.remove('rl-current');
+      current = best;
+      updateHints();
+      var el = items[best];
+      el.classList.add('rl-current');
+      if (el.dataset.g !== group) {
+        group = el.dataset.g;
+        back.textContent = '← ' + el.dataset.gtitle;
+        back.setAttribute('href', el.dataset.ghref);
+      }
+      var isPhoto = !!el.dataset.slug;
+      cap.classList.toggle('rl-cap-div', !isPhoto);
+      if (!isPhoto) {
+        var n = rl.querySelectorAll('.rl-photo[data-g="' + group + '"]').length;
+        drawTicks(n, -1);
+        return;
+      }
+      place.textContent = el.dataset.place;
+      drawTicks(parseInt(el.dataset.gn, 10), parseInt(el.dataset.gi, 10));
+      history.replaceState(null, '', rl.dataset.base + '/' + el.dataset.slug);
+      var nx = items[best + 1] && items[best + 1].querySelector('img');
+      if (nx) nx.loading = 'eager';
+    }
+    rl.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(paint); } }, { passive: true });
+    rl.addEventListener('wheel', function (ev) {
+      if (Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+      ev.preventDefault();
+      if (locked) return;
+      acc += ev.deltaY;
+      clearTimeout(idle);
+      idle = setTimeout(function () { acc = 0; }, 200);
+      if (Math.abs(acc) < 50) return;
+      locked = true;
+      go(current + (acc > 0 ? 1 : -1), true);
+      acc = 0;
+      setTimeout(function () { locked = false; }, 520);
+    }, { passive: false });
+
+    /* zoom: double-click toggles, click-and-hold shows while held */
+    var held = false, holdTimer = null, suppress = false;
+    function pan(ev) {
+      var maxX = zoom.scrollWidth - zoom.clientWidth, maxY = zoom.scrollHeight - zoom.clientHeight;
+      zoom.scrollLeft = maxX * (ev.clientX / innerWidth);
+      zoom.scrollTop = maxY * (ev.clientY / innerHeight);
+    }
+    function openZoom(el, ev) {
+      if (!el || !el.dataset.full) return;
+      zoomImg.src = el.querySelector('img').currentSrc;
+      zoomImg.alt = el.querySelector('img').alt;
+      var full = new Image();
+      full.onload = function () { if (!zoom.hidden) zoomImg.src = full.src; };
+      full.src = el.dataset.full;
+      var img = el.querySelector('img');
+      var scale = Math.max(1.6, Math.min(3, img.naturalWidth ? 2000 / img.clientWidth : 2));
+      zoomImg.style.width = Math.round(img.clientWidth * scale) + 'px';
+      zoom.hidden = false;
+      document.documentElement.classList.add('rl-zoomed');
+      if (ev) requestAnimationFrame(function () { pan(ev); });
+    }
+    function closeZoom() {
+      zoom.hidden = true;
+      held = false;
+      document.documentElement.classList.remove('rl-zoomed');
+    }
+    zoom.addEventListener('pointermove', function (ev) { if (ev.pointerType === 'mouse') pan(ev); });
+    zoom.addEventListener('click', function () { if (suppress) { suppress = false; return; } closeZoom(); });
+    addEventListener('pointerup', function () {
+      clearTimeout(holdTimer);
+      if (held) { suppress = true; closeZoom(); setTimeout(function () { suppress = false; }, 50); }
+    });
+    items.forEach(function (el, i) {
+      el.addEventListener('click', function (ev) {
+        if (suppress) { suppress = false; return; }
+        if (i !== current) go(i, true);
+      });
+      if (!el.dataset.slug) return;
+      el.addEventListener('dblclick', function (ev) { if (i === current) openZoom(el, ev); });
+      el.addEventListener('pointerdown', function (ev) {
+        if (i !== current || ev.pointerType !== 'mouse' || ev.button !== 0) return;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(function () { held = true; openZoom(el, ev); }, 280);
+      });
+    });
+    rl.addEventListener('scroll', function () { clearTimeout(holdTimer); }, { passive: true });
+
+    var prevBtn = document.getElementById('rl-prev'), nextBtn = document.getElementById('rl-next');
+    function updateHints() {
+      var p = document.getElementById('rl-prev'), n = document.getElementById('rl-next');
+      if (!p || !n) return;
+      p.hidden = current <= 0;
+      n.hidden = current >= items.length - 1;
+    }
+    prevBtn.addEventListener('click', function () { go(current - 1, true); });
+    nextBtn.addEventListener('click', function () { go(current + 1, true); });
+    var hintMode = new URLSearchParams(location.search).get('hint');
+    if (hintMode === '2') {
+      document.documentElement.classList.add('rl-hint-hover');
+      addEventListener('mousemove', function (ev) { document.documentElement.dataset.side = ev.clientX < innerWidth * 0.3 ? 'prev' : ev.clientX > innerWidth * 0.7 ? 'next' : ''; }, { passive: true });
+    } else if (hintMode === '3') {
+      document.documentElement.classList.add('rl-hint-ticks');
+      var wrap = document.createElement('span');
+      wrap.className = 'rl-tickwrap';
+      ticks.parentNode.insertBefore(wrap, ticks);
+      wrap.appendChild(prevBtn); wrap.appendChild(ticks); wrap.appendChild(nextBtn);
+    }
+    updateHints();
+
+    /* caption hides itself after two seconds without movement */
+    var hideTimer = null;
+    function wake() {
+      cap.classList.remove('rl-cap-asleep');
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(function () { if (!cap.matches(':hover')) cap.classList.add('rl-cap-asleep'); }, 2000);
+    }
+    ['mousemove', 'keydown', 'touchstart', 'focusin'].forEach(function (type) { addEventListener(type, wake, { passive: true }); });
+    wake();
+
+    addEventListener('keydown', function (ev) {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      if (ev.key === 'Escape' && !zoom.hidden) { ev.stopImmediatePropagation(); ev.preventDefault(); closeZoom(); return; }
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); go(current + 1, true); }
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); go(current - 1, true); }
+      if (ev.key === 'z') { if (zoom.hidden) openZoom(items[current]); else closeZoom(); }
+      if (ev.key === 'f') document.documentElement.classList.toggle('rl-bare');
+    }, true);
+    addEventListener('resize', function () { go(current, false); });
+    var first = Math.max(0, items.findIndex(function (el) { return el.dataset.slug === rl.dataset.start; }));
+    go(first, false);
+    paint();
+    rl.classList.add('rl-ready');
+    addEventListener('load', function () { if (current === first) go(first, false); });
+  })();
+</script>

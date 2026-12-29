@@ -1,0 +1,35 @@
+---
+import Tile from './Tile.astro';
+import { type Photo, ratioOf, rows as defaultRows } from '../highlights';
+
+interface Props {
+  rows?: readonly (readonly Photo[])[];
+  base?: string;
+  end?: boolean;
+  share?: number;
+}
+const { rows = defaultRows, base = '', end = true, share: width = 1 } = Astro.props;
+const slug = (photo: Photo) => photo.id.slice(photo.category.length + 1);
+let seen = 0;
+---
+
+<div class="hl-seq">
+  {
+    rows.map((row) => {
+      const sum = row.reduce((acc, photo) => acc + ratioOf(photo), 0);
+      return (
+        <div class="hl-row" data-n={String(row.length)}>
+          {row.map((photo) => {
+            const share = ((ratioOf(photo) / sum) * width).toFixed(2);
+            return (
+              <div class="hl-cell" style={`--hl-r: ${ratioOf(photo).toFixed(4)}`}>
+                <Tile photo={photo} eager={seen++ < 2} href={`${base}/${slug(photo)}`} sizes={`(min-width: 673px) calc(min(100vw, 1280px) * ${share}), 100vw`} />
+              </div>
+            );
+          })}
+        </div>
+      );
+    })
+  }
+</div>
+{end && <p class="hl-end">End of selection</p>}

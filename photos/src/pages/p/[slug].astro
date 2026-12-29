@@ -1,0 +1,16 @@
+---
+import Reel from '../../components/Reel.astro';
+import PhotosLayout from '../../layouts/PhotosLayout.astro';
+import { type Photo, sets, slugOf } from '../../highlights';
+
+export function getStaticPaths() {
+  return sets.flatMap((set) => set.photos.map((photo) => ({ params: { slug: slugOf(photo) }, props: { photo } })));
+}
+
+const { photo } = Astro.props as { photo: Photo };
+const groups = sets.map((set) => ({ title: set.title, href: `/#${set.slug}`, lede: set.lede, photos: set.photos }));
+---
+
+<PhotosLayout title="Akhil Saxena · Photographs" description={photo.alt} shareImage={photo.urls.large} shareAlt={photo.alt} current="photographs" shellClass="fs-mode mm-mode nn-mode rl-mode" footer={false}>
+  <Reel groups={groups} start={slugOf(photo)} base="/p" dividers />
+</PhotosLayout>

@@ -1,0 +1,185 @@
+---
+import { Link } from '@akhil-saxena/design-system/components/Link';
+import SocialIcons from '@site/components/public/SocialIcons.astro';
+import '@site/styles/design-system.css';
+import '@site/styles/public-shell.css';
+import '../fonts/cormorant.css';
+import '../styles/highlights.css';
+import '../styles/variations.css';
+import { PhotosNav } from '../components/PhotosNav';
+
+interface Props {
+  title: string;
+  description: string;
+  mainClass?: string;
+  wordmark?: boolean;
+  menu?: boolean;
+  current?: string;
+  shellClass?: string;
+  bar?: boolean;
+  shareImage?: string;
+  shareAlt?: string;
+  footer?: boolean;
+}
+
+const {
+  title,
+  description,
+  mainClass,
+  wordmark = true,
+  menu = true,
+  current,
+  shellClass,
+  bar = true,
+  footer = true,
+} = Astro.props;
+
+const copyright = `© ${new Date().getFullYear()} Akhil Saxena`;
+import manifestForShare from '@data/portfolio_images.json';
+const fallbackShare = manifestForShare.find((p) => p.id === 'wildlife-gentlegiants');
+const shareImage = Astro.props.shareImage ?? fallbackShare?.urls.large ?? '';
+const shareAlt = Astro.props.shareAlt ?? fallbackShare?.alt ?? 'A photograph by Akhil Saxena';
+const canonicalPath = /\/$|\.[a-z0-9]+$/i.test(Astro.url.pathname) ? Astro.url.pathname : `${Astro.url.pathname}/`;
+const canonical = new URL(canonicalPath, Astro.site ?? Astro.url.origin).href;
+---
+
+<!doctype html>
+<html lang="en" data-brand="monochrome" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Akhil Saxena · Photographs" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:alt" content={shareAlt} />
+    <meta property="og:url" content={canonical} />
+    <link rel="canonical" href={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0c0c10" />
+    <noscript><style is:inline>.rl{visibility:visible!important;scroll-snap-type:x mandatory}.rl-item[data-start]{order:-1}.rl .rl-div{display:none!important}.rl-hint{display:none}.cv-name{visibility:visible!important}.nn-js .nn-reveal,.nn-js .hl-row{opacity:1;transform:none}</style></noscript>
+    <link rel="icon" href="/favicon-on-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon-on-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)" />
+    <script is:inline>
+      (function () {
+        var d = document.documentElement;
+        var s = null;
+        try { s = localStorage.getItem('theme'); } catch (e) {}
+        if (s === 'light') d.classList.remove('dark');
+        else d.classList.add('dark');
+        addEventListener('keydown', function (ev) {
+          if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.shiftKey) return;
+          if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'Escape') return;
+          if (d.classList.contains('rl-zoomed')) return;
+          var sel = ev.key === 'Escape' ? '.pd-section, .pd-back' : '.pd-nav a[rel="' + (ev.key === 'ArrowLeft' ? 'prev' : 'next') + '"]';
+          var link = document.querySelector(sel);
+          if (!link) return;
+          ev.preventDefault();
+          link.click();
+        });
+        var sx = 0, sy = 0, st = 0, swiping = false;
+        addEventListener('touchstart', function (ev) {
+          swiping = false;
+          if (ev.touches.length !== 1 || !document.querySelector('.pd-nav')) return;
+          sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; st = Date.now(); swiping = true;
+        }, { passive: true });
+        addEventListener('touchend', function (ev) {
+          if (!swiping) return;
+          swiping = false;
+          var t = ev.changedTouches[0];
+          if (!t || Date.now() - st > 800) return;
+          var dx = t.clientX - sx, dy = t.clientY - sy;
+          if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy)) return;
+          var link = document.querySelector('.pd-nav a[rel="' + (dx < 0 ? 'next' : 'prev') + '"]');
+          if (link) link.click();
+        }, { passive: true });
+        var acc = 0, gone = false, idle = null;
+        addEventListener('wheel', function (ev) {
+          if (gone || !document.querySelector('.pd-nav')) return;
+          if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
+          ev.preventDefault();
+          acc += ev.deltaX;
+          clearTimeout(idle);
+          idle = setTimeout(function () { acc = 0; }, 220);
+          if (Math.abs(acc) < 90) return;
+          var link = document.querySelector('.pd-nav a[rel="' + (acc > 0 ? 'next' : 'prev') + '"]');
+          if (!link) return;
+          gone = true;
+          link.click();
+        }, { passive: false });
+        document.addEventListener('click', function (ev) {
+          var t = ev.target;
+          if (!t || !t.closest || !t.closest('#pub-theme-toggle')) return;
+          s = d.classList.toggle('dark') ? 'dark' : 'light';
+          try { localStorage.setItem('theme', s); } catch (e) {}
+        });
+      })();
+    </script>
+    <script is:inline>
+      (function () {
+        var bar = null;
+        function thumbFor(img) {
+          if (img.dataset.thumbPortrait && matchMedia('(orientation: portrait)').matches) return img.dataset.thumbPortrait;
+          if (img.dataset.thumb) return img.dataset.thumb;
+          var el = img;
+          for (var i = 0; el && i < 3; i++, el = el.parentElement) {
+            var m = el.style && el.style.backgroundImage && el.style.backgroundImage.match(/url\(["']?(data:image[^"')]+)["']?\)/);
+            if (m) return m[1];
+          }
+          return null;
+        }
+        function notice() {
+          if (bar || !document.body) return;
+          bar = document.createElement('div');
+          bar.className = 'img-notice';
+          bar.setAttribute('role', 'status');
+          bar.innerHTML = '<span>Some photographs can\u2019t be loaded right now. Please try again in a little while.</span><button type="button">Retry</button>';
+          bar.querySelector('button').addEventListener('click', function () { location.reload(); });
+          document.body.appendChild(bar);
+        }
+        document.addEventListener('error', function (ev) {
+          var img = ev.target;
+          if (!img || img.tagName !== 'IMG' || img.dataset.failed) return;
+          img.dataset.failed = '1';
+          var thumb = thumbFor(img);
+          img.removeAttribute('srcset');
+          img.removeAttribute('sizes');
+          img.classList.add('img-failed');
+          if (thumb) img.src = thumb; else img.style.visibility = 'hidden';
+          if (document.body) notice(); else document.addEventListener('DOMContentLoaded', notice);
+        }, true);
+      })();
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <div class={shellClass ? `pub-shell ${shellClass}` : 'pub-shell'}>
+      <Link variant="footer" href="#pub-main" className="pub-skip">Skip to content</Link>
+      {
+        bar && (
+          <div class="pub-bar">
+            <PhotosNav wordmark={wordmark} menu={menu} current={current} />
+          </div>
+        )
+      }
+      <main id="pub-main" tabindex="-1" class={mainClass ? `pub-main ${mainClass}` : 'pub-main'}>
+        <slot />
+      </main>
+      {
+        footer && (
+          <footer class="pub-footer pub-footer-row">
+            <p class="pub-copy">{copyright}</p>
+            <div class="pub-social">
+              <a class="pub-social-link" href="mailto:hello@akhilsaxena.com" aria-label="Email">
+                <SocialIcons icon="mail" />
+              </a>
+            </div>
+          </footer>
+        )
+      }
+    </div>
+  </body>
+</html>

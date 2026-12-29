@@ -1,0 +1,115 @@
+---
+import sharp from 'sharp';
+import { srcsetFor } from '@site/lib/photo-srcset';
+import '@site/styles/photography.css';
+import Cover from '../components/Cover.astro';
+import MChrome from '../components/MChrome.astro';
+import Sequence from '../components/Sequence.astro';
+import PhotosLayout from '../layouts/PhotosLayout.astro';
+import { pad, type Photo, ratioOf, rowsFor, sets, slugOf } from '../highlights';
+
+const tintOf = async (photo: Photo): Promise<string> => {
+  const buffer = Buffer.from(photo.urls.thumb.split(',')[1], 'base64');
+  const { data } = await sharp(buffer).resize(1, 1).raw().toBuffer({ resolveWithObject: true });
+  return `${data[0]} ${data[1]} ${data[2]}`;
+};
+
+const chapters = await Promise.all(
+  sets.map(async (set) => {
+    const list = [...set.photos];
+    const heroAt = Math.max(0, list.findIndex((photo) => ratioOf(photo) > 1.3));
+    const [hero] = list.splice(heroAt, 1);
+    const few = list.length <= 8;
+    const pair = list.splice(0, 2);
+    const trio = list.splice(0, 3);
+    const rows = few ? [[hero], pair, trio, ...rowsFor(list)] : [[hero], pair, trio];
+    return { ...set, rows: rows.filter((row) => row.length > 0), rest: few ? [] : list, tint: await tintOf(hero) };
+  }),
+);
+---
+
+<PhotosLayout title="Akhil Saxena · Photographs" description="Photographs by Akhil Saxena, in three chapters." mainClass="pub-max-photos" current="photographs" shellClass="cv-mode mm-mode nn-mode" footer={false}>
+  <Cover target="#chapters" />
+  <div id="chapters" class="cv-after">
+    {
+      chapters.map((chapter, i) => (
+        <section class="nn-ch" id={chapter.slug} data-tint={chapter.tint}>
+          <header class="nn-open nn-reveal">
+            <p class="mm-ch-num">{pad(i + 1)} / {pad(chapters.length)}</p>
+            <h2 class="mm-ch-title rl-div-title">{chapter.title}</h2>
+            <p class="mm-lede">{chapter.lede}</p>
+          </header>
+          <div class="nn-feature">
+            <Sequence rows={chapter.rows} base="/p" end={false} />
+          </div>
+          {chapter.rest.length > 0 ? (
+          <div class="nn-strip nn-reveal">
+            {
+              chapter.rest.map((photo) => (
+                <a class="nn-thumb" href={`/p/${slugOf(photo)}`} style={`aspect-ratio: ${photo.dimensions.width} / ${photo.dimensions.height}; background-image: url('${photo.urls.thumb}')`}>
+                  <img src={photo.urls.small} srcset={srcsetFor(photo)} sizes="30vw" alt={photo.alt} loading="lazy" decoding="async" />
+                </a>
+              ))
+            }
+            <a class="nn-all" href={`/p/${slugOf(chapter.photos[0])}`}>
+              <span class="mm-ch-num">See all {chapter.photos.length}</span>
+              <span class="mm-ch-title">→</span>
+            </a>
+          </div>
+          ) : null}
+        </section>
+      ))
+    }
+    <MChrome />
+  </div>
+  <script is:inline>
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('nn-js');
+      var reveal = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('nn-in'); reveal.unobserve(e.target); } });
+      }, { rootMargin: '0px 0px -12% 0px' });
+      document.querySelectorAll('.nn-reveal, .nn-feature .hl-row').forEach(function (el) { reveal.observe(el); });
+      var jump = document.querySelector('.nn-jump');
+      var logo = document.querySelector('.pub-bar .pub-logo');
+      var here = document.createElement('span');
+      var hereStyle = new URLSearchParams(location.search).get('here') === 'caps' ? 'caps' : 'rule';
+      here.className = 'nn-here nn-here-' + hereStyle;
+      here.setAttribute('aria-hidden', 'true');
+      if (logo) logo.insertAdjacentElement('afterend', here);
+      var hereTimer = null;
+      function setHere(text) {
+        if (here.dataset.text === text) return;
+        here.dataset.text = text;
+        here.classList.remove('nn-here-on');
+        clearTimeout(hereTimer);
+        hereTimer = setTimeout(function () { here.textContent = text; here.classList.toggle('nn-here-on', !!text); }, 260);
+      }
+      var sections = Array.prototype.slice.call(document.querySelectorAll('.nn-ch'));
+      var activeId = null, whereTick = false;
+      function locate() {
+        whereTick = false;
+        var line = innerHeight / 3, active = null;
+        sections.forEach(function (sec) {
+          if (sec.querySelector('.mm-ch-title').getBoundingClientRect().top <= line) active = sec;
+        });
+        var id = active ? active.id : '';
+        if (id === activeId) return;
+        activeId = id;
+        (jump ? jump.querySelectorAll('a') : []).forEach(function (a) { a.setAttribute('aria-current', String(a.dataset.jump === id)); });
+        setHere(active ? active.querySelector('.mm-ch-title').textContent : '');
+        if (active) document.body.style.setProperty('--nn-tint', 'rgb(' + active.dataset.tint + ')');
+        else document.body.style.removeProperty('--nn-tint');
+      }
+      addEventListener('scroll', function () { if (!whereTick) { whereTick = true; requestAnimationFrame(locate); } }, { passive: true });
+      addEventListener('resize', locate);
+      locate();
+      var cover = document.querySelector('.cv');
+      new IntersectionObserver(function (entries) {
+        var on = entries[0].isIntersecting;
+        if (jump) jump.classList.toggle('nn-jump-off', on);
+
+      }, { threshold: 0.4 }).observe(cover);
+    })();
+  </script>
+</PhotosLayout>

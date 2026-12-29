@@ -49,9 +49,22 @@ async function run(env) {
   return { failures, changed: true };
 }
 
+// Deploy with a TEST_ONCE var (any new value) to send one test email on the next run.
+// The outcome is written to KV under `test`, so a deploy can be proven without waiting for an outage.
+async function testOnce(env) {
+  if ((await env.STATE.get('test-id')) === env.TEST_ONCE) return;
+  await env.STATE.put('test-id', env.TEST_ONCE);
+  try {
+    await send(env, 'TEST: uptime check can reach you', ['This is a one-off test from the uptime check.']);
+    await env.STATE.put('test', `sent ${env.TEST_ONCE}`);
+  } catch (e) {
+    await env.STATE.put('test', `failed ${env.TEST_ONCE}: ${String(e && e.message ? e.message : e)}`);
+  }
+}
+
 export default {
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(run(env));
+    ctx.waitUntil(env.TEST_ONCE ? testOnce(env) : run(env));
   },
   async fetch(request, env) {
     const token = new URL(request.url).searchParams.get('test');

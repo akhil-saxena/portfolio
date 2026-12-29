@@ -11,3 +11,6 @@ Email Routing destination on the zone.
 ../node_modules/.bin/wrangler secret put TO --config wrangler.jsonc
 ../node_modules/.bin/wrangler deploy --config wrangler.jsonc
 ```
+
+To prove a deploy can send mail, deploy once with a `TEST_ONCE` var set to any new value:
+the next run sends one test email and records `sent` or `failed` under the `test` key in KV.

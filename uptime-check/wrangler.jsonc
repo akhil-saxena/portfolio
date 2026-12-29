@@ -1,0 +1,11 @@
+{
+  "name": "uptime-check",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": false,
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "kv_namespaces": [{ "binding": "STATE", "id": "520d379b267547b0b055c612c3ffd821" }],
+  // No destination is pinned here: the recipient is the TO secret, so the address stays out of the repo.
+  "send_email": [{ "name": "MAIL" }],
+  "vars": { "FROM": "uptime@akhilsaxena.com" }
+}

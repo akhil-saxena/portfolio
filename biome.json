@@ -16,6 +16,7 @@
       "!**/.wrangler",
       "!**/.playground",
       "!photos",
+      "!uptime-check",
       "!**/package-lock.json",
       "!worker-configuration.d.ts",
       "!data",

@@ -1117,3 +1117,26 @@ img.img-failed { filter: blur(14px) saturate(0.9); transform: scale(1.06); }
 .rl-cap .rl-right { display: contents; }
 .rl-cap .rl-meta { grid-column: 1 !important; grid-row: 2 !important; display: flex; justify-content: center; justify-self: center; min-height: 1.75rem; white-space: nowrap; }
 .rl-cap .rl-place { font-size: var(--text-base); }
+
+/* arrows: a pair beside the progress ticks; edge arrows only while the pointer is on that side */
+.rl-hint { opacity: 0; pointer-events: none; }
+[data-side="prev"] .rl-hint-prev, [data-side="next"] .rl-hint-next { opacity: 0.55; pointer-events: auto; }
+.rl-hint:focus-visible { opacity: 0.9; pointer-events: auto; }
+.rl-tickwrap { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 1.75rem; }
+.rl-step { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: var(--ink); opacity: 0.45; cursor: pointer; transition: opacity 300ms ease; }
+.rl-step svg { width: 6px; height: 10px; }
+.rl-step:hover, .rl-step:focus-visible { opacity: 1; }
+.rl-step:focus-visible { outline: 1px solid var(--ink); outline-offset: -4px; }
+.rl-step:disabled { opacity: 0.12; cursor: default; }
+.rl-cap-div .rl-step { visibility: visible; }
+.rl-ticks i { box-sizing: content-box; padding-block: 12px; background-clip: content-box; cursor: pointer; }
+.rl-ticks i:hover { background-color: var(--ink-2); }
+@media (hover: none) { .rl-hint { display: none; } }
+.rl-ticks i.on, .rl-ticks i:hover { background-clip: content-box; }
+/* the arrows beside the ticks appear only while the pointer is near the caption */
+.rl-step { opacity: 0; }
+.rl-cap:hover .rl-step, .rl-step:focus-visible { opacity: 0.55; }
+.rl-cap:hover .rl-step:hover { opacity: 1; }
+.rl-cap:hover .rl-step:disabled { opacity: 0.12; }
+.rl-cap { padding-block: var(--space-3); }
+@media (hover: none) { .rl-step { opacity: 0.4; } .rl-step:disabled { opacity: 0.1; } }

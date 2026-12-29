@@ -199,25 +199,31 @@ const firstGroup = groups.find((group) => group.photos.includes(first)) ?? group
     rl.addEventListener('scroll', function () { clearTimeout(holdTimer); }, { passive: true });
 
     var prevBtn = document.getElementById('rl-prev'), nextBtn = document.getElementById('rl-next');
+    var wrap = document.createElement('span');
+    wrap.className = 'rl-tickwrap';
+    ticks.parentNode.insertBefore(wrap, ticks);
+    var tPrev = prevBtn.cloneNode(true), tNext = nextBtn.cloneNode(true);
+    tPrev.id = 'rl-tprev'; tNext.id = 'rl-tnext';
+    tPrev.className = 'rl-step rl-step-prev'; tNext.className = 'rl-step rl-step-next';
+    wrap.appendChild(tPrev); wrap.appendChild(ticks); wrap.appendChild(tNext);
     function updateHints() {
-      var p = document.getElementById('rl-prev'), n = document.getElementById('rl-next');
-      if (!p || !n) return;
-      p.hidden = current <= 0;
-      n.hidden = current >= items.length - 1;
+      var atStart = current <= 0, atEnd = current >= items.length - 1;
+      prevBtn.hidden = atStart; nextBtn.hidden = atEnd;
+      tPrev.disabled = atStart; tNext.disabled = atEnd;
     }
-    prevBtn.addEventListener('click', function () { go(current - 1, true); });
-    nextBtn.addEventListener('click', function () { go(current + 1, true); });
-    var hintMode = new URLSearchParams(location.search).get('hint');
-    if (hintMode === '2') {
-      document.documentElement.classList.add('rl-hint-hover');
-      addEventListener('mousemove', function (ev) { document.documentElement.dataset.side = ev.clientX < innerWidth * 0.3 ? 'prev' : ev.clientX > innerWidth * 0.7 ? 'next' : ''; }, { passive: true });
-    } else if (hintMode === '3') {
-      document.documentElement.classList.add('rl-hint-ticks');
-      var wrap = document.createElement('span');
-      wrap.className = 'rl-tickwrap';
-      ticks.parentNode.insertBefore(wrap, ticks);
-      wrap.appendChild(prevBtn); wrap.appendChild(ticks); wrap.appendChild(nextBtn);
-    }
+    [prevBtn, tPrev].forEach(function (b) { b.addEventListener('click', function () { go(current - 1, true); }); });
+    [nextBtn, tNext].forEach(function (b) { b.addEventListener('click', function () { go(current + 1, true); }); });
+    ticks.addEventListener('click', function (ev) {
+      var k = Array.prototype.indexOf.call(ticks.children, ev.target);
+      if (k < 0) return;
+      var inGroup = items.filter(function (el) { return el.dataset.slug && el.dataset.g === group; });
+      if (inGroup[k]) go(items.indexOf(inGroup[k]), true);
+    });
+    addEventListener('mousemove', function (ev) {
+      var r = rl.getBoundingClientRect(), inside = ev.clientY > r.top && ev.clientY < r.bottom;
+      document.documentElement.dataset.side = !inside ? '' : ev.clientX < innerWidth * 0.3 ? 'prev' : ev.clientX > innerWidth * 0.7 ? 'next' : '';
+    }, { passive: true });
+    document.addEventListener('mouseleave', function () { document.documentElement.dataset.side = ''; });
     updateHints();
 
     /* caption hides itself after two seconds without movement */

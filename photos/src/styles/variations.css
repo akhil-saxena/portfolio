@@ -1143,3 +1143,12 @@ img.img-failed { filter: blur(14px) saturate(0.9); transform: scale(1.06); }
 /* The design system's AppBar blurs what is behind it. In the built CSS that rule loads after ours,
    so it needs !important here: the bar is clear over the cover and solid once scrolled, never frosted. */
 .pub-bar .ds-atom-appbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* phone cover: the scroll cue drops below the name instead of sitting beside it */
+@media (max-width: 672px) {
+  .cv-text { bottom: calc(var(--space-16) + var(--space-6)); }
+  .cv-cue { right: auto; left: var(--pub-gutter); bottom: var(--space-8); font-size: var(--text-xs); }
+}
+
+/* About without the camera drawing: one column */
+.ab2 { grid-template-columns: minmax(0, 1fr) !important; }
+.ab2-body { max-width: 46rem; }

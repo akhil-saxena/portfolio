@@ -1152,3 +1152,8 @@ img.img-failed { filter: blur(14px) saturate(0.9); transform: scale(1.06); }
 /* About without the camera drawing: one column */
 .ab2 { grid-template-columns: minmax(0, 1fr) !important; }
 .ab2-body { max-width: 46rem; }
+/* About on desktop: the intro line on the left, the four sections on the right */
+@media (min-width: 1024px) {
+  .ab2-body { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--space-16); align-items: start; max-width: none; }
+  .ab2-body .ab2-grid { margin-top: var(--space-2); max-width: none; }
+}

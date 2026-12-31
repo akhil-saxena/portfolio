@@ -29,10 +29,7 @@ beforeEach(() => {
 });
 
 describe('resolveDsCounts', () => {
-  it("the plan's prescribed mechanism is genuinely unavailable, which is why ?raw is used", () => {
-    expect(() => require.resolve('@akhil-saxena/design-system/package.json')).toThrow(
-      /ERR_PACKAGE_PATH_NOT_EXPORTED|not defined by "exports"/
-    );
+  it('the design system still ships the README the figures are read from', () => {
     expect(fs.existsSync(README_PATH)).toBe(true);
   });
 

@@ -54,6 +54,10 @@ jobs:
       - name: Typecheck, build and content gates
         run: npm run build
 
+      # photos.akhilsaxena.com, a second app built from the same source and photo data.
+      - name: Typecheck and build the photography site
+        run: npm run build:photos
+
       - name: Test
         run: npm test
 

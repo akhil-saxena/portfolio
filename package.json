@@ -33,6 +33,8 @@
     "gate:deps": "node scripts/assert-no-local-dep-specs.mjs",
     "gate:deps:advisory": "node scripts/assert-no-local-dep-specs.mjs --advisory",
     "deploy": "npm run gate:deps && npm run build && npm test && npm run gate:content && npm run gate:liveness && npm run gate:og-live && npm run gate:masters && wrangler deploy",
+    "build:photos": "cd photos && astro check && astro build",
+    "deploy:photos": "cd photos && wrangler deploy --config wrangler.jsonc",
     "preview": "wrangler types && astro preview",
     "check": "biome check . && prettier --check \"**/*.astro\"",
     "format": "biome check --write . && prettier --write \"**/*.astro\"",

@@ -571,7 +571,7 @@ Also confirmed by flipping record 40 back to the legacy host: the gate reports
 ### What is provisioned today
 
 ```bash
-gh auth switch --hostname github.com --user akhil-saxena   # the akhil-brevo account gets 403
+gh auth switch --hostname github.com --user akhil-saxena   # any other account gets 403
 gh secret list   --repo akhil-saxena/portfolio
 gh variable list --repo akhil-saxena/portfolio
 ```
@@ -971,7 +971,7 @@ discipline applies.
 | `exifr` | EXIF | ✗ | — | `exif-reader` via `sharp().metadata().exif` (OD-12) |
 | `@aws-sdk/client-s3` | R2 I/O | ✗ | — | `wrangler r2 object` (OD-5) |
 | `wrangler` | R2 + lifecycle | ✓ | 4.123.0 | — |
-| `gh` | `gh workflow run`, secret listing | ✓ | 2.93.0, authed as `akhil-saxena` (the `akhil-brevo` account 403s on this repo) | — |
+| `gh` | `gh workflow run`, secret listing | ✓ | 2.93.0, authed as `akhil-saxena` (any other account 403s on this repo) | — |
 | `slopcheck` | package audit | ✓ | on PATH | — |
 | **Cloudflare credentials locally** | any R2 write, any lifecycle change | **✗** | no `~/.wrangler`, no `CLOUDFLARE_*` in env | **none — `user_setup`** |
 | **R2 Edit token in Actions** | steps 2, 7, 10 | **unknown** | `CLOUDFLARE_API_TOKEN` exists; its scope is not readable | **`user_setup` — must be confirmed** |

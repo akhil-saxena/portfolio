@@ -1,18 +1,13 @@
 # Legacy feature branches — recovery pointers
 #
-# STATUS: these seventeen branches still EXIST on origin as of 2026-08-25.
-# Deleting them was proposed and analysed but NOT executed — the push was
-# blocked, so it remains Akhil's to run. This file is the recovery record for
-# when he does.
+# STATUS: these seventeen branches were deleted from origin on 2026-12-31. This
+# file is the recovery record.
 #
 # WHY THEY CAN GO: `git cherry legacy/nextjs-portfolio <branch>` returns zero
 # commits not already present in legacy — verified by patch-id, not ancestry,
 # across all 1,445 commits on the seventeen branches. The work is fully
-# preserved; only the branch pointers carry akhil.saxena@brevo.com authorship,
-# which is why removing them removes the last Brevo attribution from anything
-# reachable.
+# preserved.
 #
-# TO DELETE:   git push origin --delete <branch>   (then: git remote prune origin)
 # TO RESTORE:  git push origin <sha>:refs/heads/<branch>
 
 feat/admin-improvements                            2f6232cc7becb6a206b070d5431326b1e53e5268

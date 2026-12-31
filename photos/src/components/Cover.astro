@@ -1,0 +1,149 @@
+---
+import { srcsetFor } from '@site/lib/photo-srcset';
+import { covers, portraitCovers } from '../highlights';
+
+interface Props {
+  cue?: string;
+  target?: string;
+}
+const { cue = 'Scroll ↓', target = '#selection' } = Astro.props;
+---
+
+<section class="cv" style={`--cv-n: ${covers.length}`}>
+  {
+    covers.map((photo, i) => {
+      const upright = portraitCovers[i % portraitCovers.length];
+      return (
+        <picture class="cv-pic">
+          <source media="(orientation: portrait)" srcset={srcsetFor(upright)} sizes="max(100vw, 67vh)" />
+          <img
+            class={i === 0 ? 'cv-img cv-first' : 'cv-img'}
+            src={photo.urls.large}
+            srcset={srcsetFor(photo)}
+            sizes="max(100vw, 150vh)"
+            alt=""
+            loading={i === 0 ? 'eager' : 'lazy'}
+            fetchpriority={i === 0 ? 'high' : undefined}
+            data-thumb={photo.urls.thumb}
+            data-thumb-portrait={upright.urls.thumb}
+            style={`--cv-i: ${i}`}
+          />
+        </picture>
+      );
+    })
+  }
+  <div class="cv-scrim"></div>
+  <div class="cv-text cv-blend">
+    <h1 class="cv-name cv-name-big" id="cv-name">Akhil Saxena</h1>
+  </div>
+  <a class="cv-cue" href={target}>{cue}</a>
+</section>
+<script is:inline>
+  (function () {
+    var h = document.getElementById('cv-name');
+    if (!h) return;
+    var box = h.closest('.cv-text');
+    var text = h.textContent.trim();
+    var MODES = ['white', 'glass', 'outline', 'negative'];
+    var mode = new URLSearchParams(location.search).get('text');
+    if (MODES.indexOf(mode) < 0) mode = 'white';
+    box.classList.add('cv-t-' + mode);
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var NS = 'http://www.w3.org/2000/svg';
+    h.style.visibility = 'hidden';
+
+    function build() {
+      var fs = parseFloat(getComputedStyle(h).fontSize);
+      h.textContent = '';
+      h.setAttribute('aria-label', text);
+      var svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('class', 'cv-sig');
+      svg.setAttribute('aria-hidden', 'true');
+      var probe = document.createElementNS(NS, 'text');
+      probe.textContent = text;
+      probe.setAttribute('font-size', fs);
+      probe.setAttribute('class', 'cv-ch-probe');
+      svg.appendChild(probe);
+      h.appendChild(svg);
+      var bb = probe.getBBox(), xs = [];
+      for (var k = 0; k < text.length; k++) xs.push(probe.getStartPositionOfChar(k).x - bb.x);
+      svg.removeChild(probe);
+      var W = Math.ceil(bb.width) + 4, H = Math.ceil(bb.height) + 4, base = -bb.y + 2;
+      svg.setAttribute('width', W);
+      svg.setAttribute('height', H);
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      h.style.width = W + 'px';
+      h.style.height = H + 'px';
+
+      if (mode === 'glass') {
+        var defs = document.createElementNS(NS, 'defs');
+        var clip = document.createElementNS(NS, 'clipPath');
+        clip.setAttribute('id', 'cv-clip');
+        clip.setAttribute('clipPathUnits', 'userSpaceOnUse');
+        var ct = document.createElementNS(NS, 'text');
+        ct.textContent = text;
+        ct.setAttribute('x', 2);
+        ct.setAttribute('y', base);
+        ct.setAttribute('font-size', fs);
+        ct.setAttribute('class', 'cv-ch-probe');
+        clip.appendChild(ct);
+        defs.appendChild(clip);
+        svg.appendChild(defs);
+        var wipe = document.createElement('span');
+        wipe.className = 'cv-glass-wipe';
+        var glass = document.createElement('span');
+        glass.className = 'cv-glass';
+        wipe.appendChild(glass);
+        h.insertBefore(wipe, svg);
+      }
+      var n = 0;
+      for (var c = 0; c < text.length; c++) {
+        if (text[c] === ' ') continue;
+        var t = document.createElementNS(NS, 'text');
+        t.textContent = text[c];
+        t.setAttribute('x', xs[c] + 2);
+        t.setAttribute('y', base);
+        t.setAttribute('font-size', fs);
+        t.setAttribute('class', 'cv-ch');
+        t.style.setProperty('--d', (still ? 0 : 0.3 + n * 0.13) + 's');
+        svg.appendChild(t);
+        n++;
+      }
+      box.style.setProperty('--cv-after', (still ? 0 : 0.3 + n * 0.13 + 1.2) + 's');
+      box.style.setProperty('--cv-span', (still ? 0 : n * 0.13 + 1.0) + 's');
+    }
+    var face = getComputedStyle(h);
+    var wanted = face.fontStyle + ' ' + face.fontWeight + ' 100px ' + face.fontFamily;
+    var loaded = document.fonts && document.fonts.load ? document.fonts.load(wanted, text).then(function () { return document.fonts.ready; }) : Promise.resolve();
+    loaded.catch(function () {}).then(function () {
+      build();
+      h.style.visibility = '';
+      if (document.fonts && document.fonts.addEventListener) {
+        document.fonts.addEventListener('loadingdone', function () { h.style.width = ''; h.style.height = ''; box.classList.add('cv-settled'); build(); });
+      }
+      var timer = null, last = innerWidth;
+      addEventListener('resize', function () {
+        if (innerWidth === last) return;
+        last = innerWidth;
+        clearTimeout(timer);
+        timer = setTimeout(function () { h.style.width = ''; h.style.height = ''; box.classList.add('cv-settled'); build(); }, 150);
+      });
+    });
+  })();
+</script>
+<script is:inline>
+  (function () {
+    var shell = document.querySelector('.pub-shell.cv-mode');
+    var name = document.getElementById('cv-name');
+    var bar = document.querySelector('.pub-bar');
+    if (!shell || !name || !bar) return;
+    var ticking = false;
+    function check() {
+      ticking = false;
+      shell.classList.toggle('cv-past', name.getBoundingClientRect().bottom < bar.offsetHeight);
+    }
+    addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(check); } }, { passive: true });
+    addEventListener('resize', check);
+    check();
+  })();
+</script>

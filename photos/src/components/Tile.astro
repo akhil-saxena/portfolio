@@ -1,0 +1,21 @@
+---
+import { srcsetFor } from '@site/lib/photo-srcset';
+import { hrefOf, type Photo } from '../highlights';
+
+interface Props {
+  photo: Photo;
+  sizes: string;
+  eager?: boolean;
+  href?: string;
+}
+const { photo, sizes, eager = false, href = hrefOf(photo) } = Astro.props;
+---
+
+<a
+  class="ph-tile"
+  href={href}
+  style={`aspect-ratio: ${photo.dimensions.width} / ${photo.dimensions.height}; background-image: url('${photo.urls.thumb}')`}
+>
+  <img src={photo.urls.medium} srcset={srcsetFor(photo)} sizes={sizes} alt={photo.alt} loading={eager ? 'eager' : 'lazy'} decoding="async" style={`view-transition-name: p-${photo.id.slice(photo.category.length + 1)}`} />
+  {photo.place && <span class="ph-tile-caption" aria-hidden="true">{photo.place}</span>}
+</a>

@@ -1,0 +1,20 @@
+---
+import { Link } from '@akhil-saxena/design-system/components/Link';
+import MChrome from '../components/MChrome.astro';
+import PhotosLayout from '../layouts/PhotosLayout.astro';
+---
+
+<PhotosLayout title="About · Akhil Saxena" description="About Akhil Saxena and his photographs." mainClass="pub-max-photos" current="about" shellClass="mm-mode" footer={false}>
+  <div class="ab2">
+    <div class="ab2-body">
+      <h1 class="ab2-line ab2-line-lead">I build software for a living and photograph the places it lets me travel to.</h1>
+      <dl class="ab2-grid">
+        <div><dt>Based in</dt><dd>Jaipur, India</dd></div>
+        <div><dt>Camera</dt><dd>Sony Alpha A7C II<br />Sigma 20–200mm</dd></div>
+        <div><dt>Say hello</dt><dd><Link href="mailto:hello@akhilsaxena.com" variant="quiet">hello@akhilsaxena.com</Link></dd></div>
+        <div><dt>Software</dt><dd><Link href="https://akhilsaxena.com" variant="quiet">akhilsaxena.com</Link></dd></div>
+      </dl>
+    </div>
+  </div>
+  <MChrome contact={false} />
+</PhotosLayout>

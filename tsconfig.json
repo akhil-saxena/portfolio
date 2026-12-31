@@ -19,5 +19,13 @@
   // Plan 02-06 added `@types/node` (audited in 02-PACKAGE-AUDIT.md) and deleted the
   // exclusion. Do not reintroduce a `test/**` exclusion to silence a type error — an
   // excluded file is a file the build no longer checks, and the auth suite lives there.
-  "exclude": ["dist", "node_modules", ".playground", ".wrangler", "design_handoff_portfolio"]
+  "exclude": [
+    "dist",
+    "node_modules",
+    ".playground",
+    ".wrangler",
+    "design_handoff_portfolio",
+    "photos",
+    "uptime-check"
+  ]
 }

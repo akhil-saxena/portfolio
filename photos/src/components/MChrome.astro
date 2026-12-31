@@ -1,0 +1,12 @@
+---
+interface Props {
+  contact?: boolean;
+}
+const { contact = true } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<footer class="mm-foot">
+  <p class="mm-copy">© {year} Akhil Saxena</p>
+  {contact && <a class="mm-mail" href="mailto:hello@akhilsaxena.com">Contact</a>}
+</footer>

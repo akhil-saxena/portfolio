@@ -1,32 +1,17 @@
 name: CI
 
-# FND-06. This is the gate Criterion 1 means by "gated by CI": the deploy workflow
-# triggers on this workflow's success and on nothing else, so a red run here is not a
-# warning about a deploy that happened anyway — it is the absence of a deploy.
-#
-# THERE IS NO SECRET IN THIS FILE, ON PURPOSE, AND IT IS ASSERTED RATHER THAN TRUSTED.
-# The build needs the two Cloudflare Access values to be SET, not to be correct.
-# astro:env declares them as server secrets, and server secrets are read at runtime
-# from the Cloudflare environment. So this job seeds the fake values from the committed
-# example files, and the real ones exist only as Worker secrets (wrangler secret put).
-# Pull request builds therefore have nothing in scope to leak, which is the point in a
-# public repository: a workflow that runs repository-controlled scripts on a fork's
-# branch cannot disclose a credential it was never given.
-#
-# If you are here to wire the real values in: read the assertion step first. It is what
-# turns "the placeholders are safe" from an assumption into a checked fact.
+# The gate for the live site: deploy.yml runs only after this workflow succeeds on main,
+# and finds it by the name above. No step here is given a secret, so a pull request from a
+# fork has nothing to leak.
 
 on:
   push:
   pull_request:
 
-# Least privilege. Nothing in this job writes to the repository, so it cannot, and a
-# compromised third-party action cannot either.
 permissions:
   contents: read
 
-# A superseded push should stop rather than finish. Deploys are deliberately the
-# opposite; see the concurrency block in the deploy workflow.
+# A newer push replaces an unfinished run. Deploys do the opposite; see deploy.yml.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -34,34 +19,24 @@ concurrency:
 jobs:
   ci:
     name: lint, typecheck, build, test
+    # Every branch in this repository is already checked by its push, so the pull request
+    # event only matters for forks.
+    if: >-
+      ${{ github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      # Third-party actions are pinned to a full commit SHA, never to a tag. A tag is a
-      # mutable pointer that whoever controls the action's repository can move, and
-      # every one of these runs inside a job on every push. The version in the trailing
-      # comment is documentation; the SHA is the contract.
+      # Actions are pinned to a commit because a tag can be moved. A test requires every
+      # workflow to use the same pins.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Full history, NOT the default shallow depth-1 clone.
-          #
-          # Four migration proofs walk `git log -- <file>` for the revision that predates
-          # their migration -- the before-state they compare against. Under depth 1 that
-          # search finds one revision, and each test THROWS rather than passing:
-          #   "...has nothing to compare against and MUST NOT pass vacuously
-          #     -- searched 1 revision(s)."
-          #
-          # That is the guard working, not a flake. Do not fix this by softening those
-          # tests into skips -- they say so in their own message, and a skipped
-          # losslessness proof is indistinguishable from a passing one in a green run.
-          # Phase 3 shipped ten gates that could not fail; these four are the ones that
-          # refuse to.
+          # Full history: four migration tests compare against an older revision, and fail
+          # on purpose when a shallow clone hides it.
           fetch-depth: 0
+          persist-credentials: false
 
-      # The Node version is read from .nvmrc so there is exactly one answer to what it
-      # is. The legacy repository pinned it separately inside each workflow, drifted to
-      # 20 in one and 22 in the other, and that is precisely the kind of difference that
-      # produces a green pipeline and a broken deploy.
       - name: Set up Node
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -71,134 +46,32 @@ jobs:
       - name: Install dependencies from the lockfile
         run: npm ci
 
-      # Seeds .env and .dev.vars from their committed .example files. This is required,
-      # not a convenience. Exporting the two Access values into the environment does NOT
-      # satisfy astro:env's build-time validation — measured five ways in plan 02-06 from
-      # a wiped artifact. The failure is raised inside the prerender sandbox that
-      # @astrojs/cloudflare runs, and that sandbox reads its values from an on-disk file
-      # the adapter copies next to the server entry. The process environment never
-      # reaches it. A job that only sets these as step-level env: fails the build.
-      #
-      # The seeded values are the fake ones from the committed examples, on the RFC 2606
-      # reserved .invalid TLD, which can never resolve. That is deliberate: no build and
-      # no test can accidentally reach a real Access endpoint.
-
-      # Cheapest first. A formatting mistake should not have to wait behind a build.
       - name: Lint and formatting
         run: npm run check
 
-      - name: Typecheck
-        run: npm run typecheck
-
-      # Ends in `npm run gate:content`, which chains every gate this project has.
-      # TWELVE of them as of the QUAL-03 gate, in two groups and in this order:
-      #
-      #   source-scoped, cheap, first — gate:schema (one definition of each content
-      #     shape), gate:sinks (no raw-HTML sink), gate:ds (no design-system barrel
-      #     import), gate:app-css (QUAL-03: application CSS arranges or hands a token
-      #     through, and never originates a colour, a type value, a radius or a
-      #     duration), gate:photo-date (§9.4's standing refusal), gate:exif
-      #   dist-scoped, after them — gate:origin (no legacy r2.dev URL in a shipped
-      #     artefact), gate:routes (the AUTH-03 prerender gate), gate:public-js (PUB-14
-      #     and DS-09: four route patterns ship zero framework JavaScript, and a total
-      #     client-JS byte ceiling), gate:fonts (§1.2), gate:placeholders (OQ-1b),
-      #     gate:ladder (§2.1/§2.2)
-      #
-      # NO NEW STEP IS NEEDED HERE FOR ANY OF THEM, and that was MEASURED rather than
-      # assumed (05-14). The four dist-scoped additions need a built `dist/client`; the
-      # Build step above produces one and `npm run build` ends with `gate:content`, so
-      # they run against the artefact that build just made. The "Re-assert the gates"
-      # step below then runs the same twelve against the artefact `npm test` rebuilt.
-      # Both invocations were run in that exact sequence and both exit 0.
-      #
-      # A failing gate is NAMED, not anonymous — also measured, with two plants: npm
-      # prints `> akhilsaxena-portfolio@0.0.0 gate:public-js` (or `gate:ds`) as the last
-      # banner before it stops, and the chain short-circuits there.
-      #
-      # Chained inside the script rather than added here as twelve steps, so a developer
-      # building locally gets exactly what CI gets — and so the whole gate set is one
-      # reviewable line instead of six plans' worth of additions.
-      #
-      # The content gate itself is not in that chain and does not need to be: it is an
-      # astro:config:done integration hook inside the build, so `astro build`, `astro check`
-      # and `astro dev` all run it. See astro.config.mjs.
-      - name: Build
+      # `npm run build` starts with `astro check`, which is the typecheck, and ends with
+      # every offline gate (`gate:content`).
+      - name: Typecheck, build and content gates
         run: npm run build
 
-      # The step that makes building without real secrets safe rather than merely
-      # convenient. If either committed placeholder is found in the artifact then
-      # astro:env is inlining server secrets at build time, production would ship the
-      # fake value instead of reading the real one, and the reasoning in this file's
-      # header is false. The values are passed as arguments so this step states what it
-      # looks for in executable position; the script cross-checks them against the
-      # committed example files and fails if the two have drifted apart, because a gate
-      # searching for a string nobody uses is a gate that passes and checks nothing.
-      # `assert-no-inlined-secrets.mjs` was here. It proved that `astro:env` server secrets were
-      # read at runtime rather than inlined at build time, by scanning dist/ for the committed
-      # Access placeholders. With the auth subsystem removed there are no server secrets and no
-      # placeholders, so it scanned for strings that cannot exist and would have passed forever —
-      # which this repository treats as worse than not running a gate at all. It comes back with
-      # the admin, and with whatever secret that needs.
-
-      # Both Vitest projects: the workerd pool suite, and the HTTP suite that runs
-      # against a real preview server. That suite's global setup rebuilds the artifact,
-      # which is why the ship path re-runs the route gate after it.
       - name: Test
         run: npm test
 
-      # NOT redundant with the Build step, and this was confirmed rather than assumed.
-      # As of 05-14 this step is where FOUR dist-scoped gates land rather than two, so
-      # deleting it now loses more than it did: gate:origin, gate:routes, gate:public-js,
-      # gate:fonts, gate:placeholders and gate:ladder all read `dist/`.
-      # `test/setup/preview-server.ts` line 248 runs `astro build` DIRECTLY — deliberately
-      # not the `build` npm script, because that script has a gate appended to it and the
-      # harness must not depend on one. So by the time `npm test` finishes, `dist/` is a
-      # freshly built artefact that no dist-scoped gate has looked at, and `gate:origin`'s
-      # own source records this as blind spot 3: "dist/ IS ONLY AS GOOD AS THE LAST BUILD".
-      # Re-running the chain here is what closes it. The ship path does the same thing, in
-      # the same position, inside the `deploy` script.
-      - name: Re-assert the gates against the artefact the test run rebuilt
+      # The integration tests rebuild dist/, so the gates run again on the new output.
+      - name: Re-check the gates on the rebuilt output
         run: npm run gate:content
 
-      # SEO-01. THE ONLY STEP IN THIS JOB THAT TOUCHES THE NETWORK, and it is its own
-      # step for exactly that reason: a CDN blip must arrive as "the social cards could
-      # not be fetched" and not as "the build broke". It is deliberately NOT inside
-      # `npm run gate:content` — that chain is eleven OFFLINE gates that run inside
-      # `npm run build`, on a laptop on a train and in a sandbox with no egress, and a
-      # network call in it would red a build whose code is fine.
-      #
-      # WHAT IT CATCHES THAT NOTHING ELSE HERE CAN. `test/public/seo.node.test.ts`
-      # proves every og:image is absolute and on the image origin — both claims about
-      # the STRING. Nothing fetched one. A card pointing at an object that was renamed,
-      # re-keyed or lost in a partial upload was a green build, a green test run and a
-      # blank preview on every share.
-      #
-      # It runs AFTER the re-assert step, because `npm test` rebuilds `dist/` and this
-      # gate reads the artefact — the same ordering, and the same reason, as the four
-      # dist-scoped gates above.
-      #
-      # `gate:liveness` is NOT here, and that is a decision rather than an omission. It
-      # sweeps all 160 manifest URLs with HEAD and asks whether the BUCKET still holds
-      # every object — a monitoring question whose answer changes for reasons unrelated
-      # to the push, and which would return the same result twenty times a day for a
-      # corpus that only the pipeline changes. It runs on the ship path instead, inside
-      # `npm run deploy`, where the network is already a precondition because
-      # `wrangler deploy` cannot work without it. See the two sibling `//` keys in
-      # package.json.
-      - name: Fetch-verify the social cards the artefact ships
+      # The next two need the network. They are separate steps so that an outage is not
+      # mistaken for a broken build.
+      - name: Fetch-verify the social cards
         run: npm run gate:og-live
 
-      # The masters are sealed by a Cloudflare WAF rule that lives in a dashboard and nothing in
-      # this repository can see. This asks the live origin whether it is still switched on. It is
-      # here rather than in `gate:content` because it needs the network, which is already a
-      # precondition of the step above.
+      # The unwatermarked masters are blocked by a rule in the Cloudflare dashboard, which
+      # nothing in this repository can see. This checks that it is still on.
       - name: Assert the unwatermarked masters are not served
         run: npm run gate:masters
 
-      # Advisory on purpose, and the advisory form belongs only here. A file: dependency
-      # spec is the sanctioned way to consume an unpublished design-system tarball during
-      # Phase 5 development, so everyday CI reports one without failing on it. The
-      # enforcing form runs on the ship path, inside the deploy script, where shipping a
-      # dependency that resolves to somebody's laptop is the actual hazard.
+      # Only reports here, so an unpublished design-system tarball can be used during
+      # development. The deploy refuses one.
       - name: Dependency spec report
         run: npm run gate:deps:advisory

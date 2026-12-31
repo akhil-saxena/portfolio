@@ -1,0 +1,12 @@
+version: 2
+
+# The workflows pin each action to an exact commit. This opens one pull request a month
+# to move them all forward together.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

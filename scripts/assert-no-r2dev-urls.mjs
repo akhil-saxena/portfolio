@@ -47,6 +47,18 @@ const RULES = [
   },
   {
     scan: true,
+    label: 'photos/**',
+    test: (p) => p.startsWith('photos/'),
+    why: 'the photography site, a second app that ships as its own Worker.',
+  },
+  {
+    scan: true,
+    label: 'uptime-check/**',
+    test: (p) => p.startsWith('uptime-check/'),
+    why: 'the uptime Worker — it ships too, and it names live hostnames.',
+  },
+  {
+    scan: true,
     label: 'astro.config.mjs',
     test: (p) => p === 'astro.config.mjs',
     why: 'build configuration — a value here reaches the build output.',

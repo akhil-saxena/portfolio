@@ -511,9 +511,10 @@ describe('each rule fails on its own defect and on nothing else', () => {
   });
 
   it('A5 — one action repinned to a tag', () => {
-    const { findings } = auditWorkflow(
-      plant('actions/setup-node@820762786026740c76f36085b0efc47a31fe5020', 'actions/setup-node@v7')
-    );
+    // Read from the workflow, so updating the pin does not break this test.
+    const pinned = loadWorkflow(WORKFLOW_PATH).match(/actions\/setup-node@[0-9a-f]{40}/)?.[0];
+    if (!pinned) throw new Error('the workflow has no pinned actions/setup-node to repin');
+    const { findings } = auditWorkflow(plant(pinned, 'actions/setup-node@v7'));
     expect(ruleIds(findings)).toEqual(['A5']);
     expect(findings[0].detail).toMatch(/setup-node@v7/);
   });

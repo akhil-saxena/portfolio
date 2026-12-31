@@ -6,9 +6,10 @@ manifest (`../data`), design system and shared source (`../src`, aliased as `@si
 ```bash
 # from this folder, using the repo root's node_modules
 ../node_modules/.bin/astro dev          # http://localhost:4410
-../node_modules/.bin/astro build        # writes ./dist
-../node_modules/.bin/wrangler deploy --config wrangler.jsonc
+
+# from the repo root
+npm run build:photos                    # type check, then build into photos/dist
 ```
 
-Deployed as the `photos-site` Worker (static assets only) on `photos.akhilsaxena.com`.
+A push to `main` deploys it once CI passes, right after the main site. Deployed as the `photos-site` Worker (static assets only) on `photos.akhilsaxena.com`.
 Photo places are set in `src/highlights.ts` until they move into the manifest.

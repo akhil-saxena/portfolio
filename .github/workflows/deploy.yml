@@ -1,6 +1,7 @@
 name: Deploy
 
-# Publishes main to Cloudflare Workers, only after CI has passed on the same commit.
+# Publishes main to Cloudflare Workers, only after CI has passed on the same commit: first
+# akhilsaxena.com, then photos.akhilsaxena.com.
 #
 # Do not also connect Cloudflare Workers Builds to this repository. It deploys on every
 # push without waiting for CI, so a broken commit would go live. For the same reason this
@@ -66,6 +67,21 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')"
           export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
           npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # A failure from here on leaves the main site published and the photography site on
+      # its previous version.
+      - name: Build the photography site
+        run: npm run build:photos
+
+      - name: Publish the photography site
+        run: |
+          CLOUDFLARE_API_TOKEN="$(printf '%s' "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          CLOUDFLARE_ACCOUNT_ID="$(printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | tr -d '[:space:]')"
+          export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+          npm run deploy:photos
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
